@@ -1,0 +1,14 @@
+name = "ash-signal-online"
+main = "worker.js"
+compatibility_date = "2026-12-22"
+
+[[durable_objects.bindings]]
+name = "ASH_ROOMS"
+class_name = "ChatRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatRoom"]
+
+[vars]
+ALLOWED_ORIGINS = "https://ash-private-chat.pages.dev"
