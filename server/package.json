@@ -1,0 +1,17 @@
+{
+  "name": "ash-signal-server",
+  "version": "2.0.0",
+  "private": true,
+  "description": "ASH 私聊信令服务（Node.js 版，由 Cloudflare Worker 迁移）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node smoke-test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
