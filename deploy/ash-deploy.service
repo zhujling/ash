@@ -1,0 +1,8 @@
+[Unit]
+Description=ASH auto deploy check (poll GitHub)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/ash/deploy/deploy.sh

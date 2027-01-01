@@ -1,0 +1,44 @@
+# ============================================================
+# ASH 信令服务 systemd 单元
+# 安装路径：/etc/systemd/system/ash-signal.service
+# 启用：systemctl daemon-reload && systemctl enable --now ash-signal
+# ============================================================
+[Unit]
+Description=ASH signal server (Node.js)
+Documentation=file:///opt/ash/README.md
+After=network.target
+
+[Service]
+Type=simple
+User=ash
+Group=ash
+WorkingDirectory=/opt/ash/server
+EnvironmentFile=/opt/ash/server/config.env
+Environment=NODE_ENV=production
+
+# 1GB 内存机器：堆上限 384MB，给 OS/Nginx 留足余量
+ExecStart=/usr/bin/node --max-old-space-size=384 server.js
+
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+KillSignal=SIGTERM
+
+# 内存保护：使用超过 384MB 时开始回收，硬上限 512MB 直接 OOM 杀掉并自动重启
+MemoryHigh=384M
+MemoryMax=512M
+
+LimitNOFILE=65536
+NoNewPrivileges=true
+
+# 文件系统加固：只允许写数据目录
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/ash/server/data
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target
