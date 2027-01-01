@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: https: wss:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#ffffff">
+  <title>ASH · 焚聊</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app">
+    <section id="landing" class="landing">
+      <header class="hero">
+        <div class="brand"><span class="brand-mark">A</span><span>ASH<span class="brand-sub">焚聊</span></span></div>
+        <div class="hero-actions">
+          <div class="privacy-badge"><span class="dot"></span> 端到端加密 · 无数据库 · 无内容存储</div>
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换颜色模式">☾</button>
+        </div>
+      </header>
+      <div class="hero-copy">
+        <p class="eyebrow">EPHEMERAL / E2E SIGNALING</p>
+        <h1>说完，即焚。<br><span>不留痕迹。</span></h1>
+        <p class="lede">浏览器内完成端到端加密，独立信令服务仅转发密文。没有账号，没有明文消息，也没有历史记录。</p>
+      </div>
+      <div class="entry-grid">
+        <article class="entry-card">
+          <div class="card-icon">＋</div>
+          <h2>创建密聊</h2>
+          <p>生成一次性会话与群密钥。你决定谁能加入。</p>
+          <label class="field-label" for="maxMembers">最大成员数</label>
+          <div class="number-field"><input id="maxMembers" type="number" min="2" max="32" value="10" inputmode="numeric"><span>人</span></div>
+          <button id="createBtn" class="primary">创建加密会话</button>
+        </article>
+        <article class="entry-card">
+          <div class="card-icon">↗</div>
+          <h2>加入密聊</h2>
+          <p>粘贴创建者分享的邀请链接或 32 位会话 ID。匿名公钥在本地生成。</p>
+          <label class="field-label" for="joinSession">会话 ID / 邀请链接</label>
+          <textarea id="joinSession" rows="3" placeholder="32 位会话 ID，或完整邀请链接" spellcheck="false"></textarea>
+          <button id="joinBtn" class="secondary">加入加密会话</button>
+        </article>
+      </div>
+      <div id="cryptoWarning" class="warning hidden"></div>
+      <footer class="hero-footer">
+        <span>X25519 · AES-256-GCM · HKDF-SHA256 · Ed25519</span>
+        <span id="serviceHealth">正在检查信令服务…</span>
+      </footer>
+    </section>
+
+    <section id="room" class="room hidden">
+      <header class="room-header">
+        <div class="brand small"><span class="brand-mark">A</span><span>ASH<span class="brand-sub">焚聊</span></span></div>
+        <div class="room-heading"><strong id="roomTitle">加密会话</strong><span id="sessionShort">—</span></div>
+        <div id="connectionStatus" class="status">正在初始化</div>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换颜色模式">☾</button>
+        <button id="leaveBtn" class="ghost danger-text">退出并销毁</button>
+      </header>
+      <div class="room-layout">
+        <aside class="sidebar">
+          <section class="panel session-panel">
+            <div class="panel-title">会话状态 <span id="burnBadge" class="mini-badge">安全</span></div>
+            <div class="session-time"><span>创建时间</span><strong id="createdAt">—</strong></div>
+            <div class="meter"><div id="activityMeter"></div></div>
+            <p id="activityText">等待消息</p>
+            <div id="burnBox" class="burn-box hidden"><span>内存焚毁倒计时</span><strong id="burnCountdown">90</strong></div>
+          </section>
+          <section class="panel">
+            <div class="panel-title">成员 <span id="memberCount">1 / 10</span></div>
+            <ul id="memberList" class="member-list"></ul>
+            <div class="limit-row"><label for="roomMax">人数上限</label><div><input id="roomMax" type="number" min="2" max="32" value="10"><button id="applyMax" class="tiny">更新</button></div></div>
+            <p class="fine-print">人数由服务端在加入时校验，不由前端单独限制。</p>
+          </section>
+          <section class="panel connection-panel">
+            <div class="panel-title">邀请成员 <span class="mini-badge">WSS 实时转发</span></div>
+            <p class="fine-print">邀请链接仅包含 sessionId，不包含群密钥。请通过可信渠道分享。</p>
+            <label class="field-label" for="inviteLink">邀请链接</label>
+            <textarea id="inviteLink" rows="3" readonly></textarea>
+            <button id="copyInvite" class="tiny full">复制邀请链接</button>
+            <p id="signalStatus" class="signal-status" role="status">正在连接信令服务</p>
+          </section>
+          <section class="panel security-panel">
+            <div class="panel-title">隐私边界</div>
+            <ul class="check-list">
+              <li>消息与文件仅在内存解密</li>
+              <li>每条内容独立随机 Nonce</li>
+              <li>服务端不接收群密钥</li>
+              <li>不使用浏览器内容存储</li>
+            </ul>
+          </section>
+        </aside>
+        <section class="chat-panel">
+          <div class="chat-watermark" id="watermark">—</div>
+          <div id="messages" class="messages" aria-live="polite"></div>
+          <div id="emptyChat" class="empty-chat"><div>◌</div><strong>加密通道已建立</strong><span>等待创建者分发群密钥</span></div>
+          <form id="composer" class="composer">
+            <button id="attachBtn" type="button" class="attach" title="发送图片、文档或视频，最大 5 MB">＋</button>
+            <input id="fileInput" type="file" hidden>
+            <textarea id="messageInput" rows="1" maxlength="4000" placeholder="输入加密消息…"></textarea>
+            <button id="sendBtn" type="submit" class="send">发送 <span>↗</span></button>
+          </form>
+          <div class="composer-meta"><span>Enter 发送 · Shift + Enter 换行</span><span>附件 ≤ 5 MB · 服务端不落盘</span></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="theme.js" defer></script>
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="protocol.js" defer></script>
+</body>
+</html>
